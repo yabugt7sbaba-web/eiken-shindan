@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英検CSE×大学入試 診断｜英検アカデミー</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;background:#eef2f7;color:#1e293b;line-height:1.7;padding:14px}
+  .wrap{max-width:640px;margin:0 auto}
+  header{background:linear-gradient(135deg,#16335f,#2563eb);color:#fff;border-radius:16px;padding:20px;margin-bottom:14px}
+  header h1{font-size:19px;margin-bottom:4px}
+  header p{font-size:12px;opacity:.92}
+  .yr{display:inline-block;background:#ffd24d;color:#16335f;font-weight:800;font-size:11px;padding:2px 10px;border-radius:999px;margin-bottom:8px}
+  /* クイズ */
+  .quiz{background:#fff;border-radius:14px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .prog{display:flex;gap:5px;margin-bottom:16px}
+  .prog i{flex:1;height:5px;border-radius:99px;background:#e2e8f0}
+  .prog i.on{background:#2563eb}
+  .qnum{font-size:12px;color:#2563eb;font-weight:800;margin-bottom:4px}
+  .qtitle{font-size:17px;font-weight:800;margin-bottom:4px}
+  .qsub{font-size:12px;color:#64748b;margin-bottom:14px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .opts.one{grid-template-columns:1fr}
+  .opt{padding:14px 10px;border:2px solid #e2e8f0;border-radius:12px;background:#f8fafc;font-size:15px;font-weight:700;text-align:center;cursor:pointer;transition:.12s}
+  .opt:active{transform:scale(.97)}
+  .opt.sel{border-color:#2563eb;background:#eef2ff;color:#16335f}
+  input.num{width:100%;padding:14px;border:2px solid #cbd5e1;border-radius:12px;font-size:18px;text-align:center;background:#f8fafc;margin-bottom:10px}
+  .hint{font-size:12px;color:#64748b;background:#f1f5f9;border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  .navrow{display:flex;gap:10px;margin-top:16px}
+  .btn{flex:1;padding:14px;border:none;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer}
+  .btn.next{background:linear-gradient(135deg,#16335f,#2563eb);color:#fff}
+  .btn.back{background:#e2e8f0;color:#475569;max-width:110px}
+  .btn.ghost{background:#f1f5f9;color:#475569;font-weight:600;font-size:13px}
+  .disclaimer{font-size:11px;color:#64748b;text-align:center;margin-top:12px}
+  /* 結果 */
+  .hero{background:linear-gradient(135deg,#16335f,#2563eb);color:#fff;border-radius:16px;padding:20px;margin-bottom:12px;text-align:center}
+  .hero .sub{font-size:12.5px;opacity:.95}
+  .hero .sc{font-size:36px;font-weight:900;margin:2px 0}
+  .hero .counts{display:flex;justify-content:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .hero .cnt{background:rgba(255,255,255,.14);border-radius:10px;padding:5px 13px;font-size:12.5px}
+  .hero .cnt b{font-size:17px}
+  .rescue{background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:14px;padding:16px;margin-bottom:12px}
+  .rescue h3{font-size:15px;color:#047857;margin-bottom:6px}
+  .rescue p{font-size:13px;color:#065f46}
+  .wall{background:#fffbeb;border:1.5px solid #fcd34d;border-radius:14px;padding:16px;margin-bottom:12px}
+  .wall .t{font-size:13px;color:#92400e;font-weight:800}
+  .wall .big{font-size:26px;font-weight:900;color:#b45309;margin:2px 0}
+  .wall .d{font-size:13px;color:#78350f}
+  .wall .bar{height:12px;background:#fde68a;border-radius:99px;overflow:hidden;margin-top:10px}
+  .wall .bar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#16a34a);border-radius:99px}
+  .wall .pct{font-size:11.5px;color:#92400e;text-align:right;margin-top:3px}
+  .sec-t{font-size:15px;font-weight:800;margin:18px 4px 8px}
+  .sec-t .n{background:#e2e8f0;color:#334155;border-radius:999px;font-size:12px;padding:1px 10px;margin-left:6px}
+  .u{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;margin-bottom:9px;background:#fff}
+  .u-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+  .u-name{font-size:14px;font-weight:700}
+  .u-way{font-size:11px;color:#64748b}
+  .benefit{font-size:12.5px;font-weight:800;padding:4px 12px;border-radius:999px;color:#fff}
+  .bf-ok{background:#16a34a}.bf-near{background:#f59e0b}.bf-lock{background:#94a3b8}.bf-exp{background:#dc2626}
+  .u-detail{font-size:12.5px;color:#334155;margin-top:5px}
+  .u-next{font-size:12.5px;color:#b45309;margin-top:3px;font-weight:600}
+  .anaba{display:inline-block;background:#fff7ed;color:#c2410c;border:1px solid #fdba74;font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+  .caution{font-size:11px;color:#64748b;margin-top:5px;border-top:1px dashed #e2e8f0;padding-top:4px}
+  /* 動画 */
+  .vids{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+  .vid{display:flex;gap:10px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:9px;text-decoration:none;color:#1e293b}
+  .vid img{width:118px;height:66px;object-fit:cover;border-radius:8px;flex-shrink:0}
+  .vid .vt{font-size:12.5px;font-weight:700;line-height:1.45}
+  .vid .vr{font-size:11px;color:#dc2626;font-weight:700;margin-top:3px}
+  /* CTA */
+  .cta{background:#16335f;border-radius:16px;padding:18px;margin:16px 0;color:#fff;text-align:center}
+  .cta p{font-size:13px;margin-bottom:10px}
+  .cta a{display:block;background:#06c755;color:#fff;text-decoration:none;font-weight:800;font-size:15px;padding:14px;border-radius:12px;margin-bottom:8px}
+  .cta button{width:100%;padding:11px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;font-size:13px;font-weight:700;cursor:pointer}
+  .redo{width:100%;padding:12px;background:#fff;border:1.5px solid #cbd5e1;border-radius:12px;font-size:13px;font-weight:700;color:#475569;cursor:pointer;margin-top:4px}
+  footer{font-size:10.5px;color:#64748b;text-align:center;padding:14px 4px 8px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="yr">2027年度入試ベース</span>
+  <h1>英検CSE×大学入試 診断</h1>
+  <p>いくつかの質問に答えるだけで、あなたのスコアが「どの大学で・何点に化けるか」を大学公式情報ベースで診断します。</p>
+</header>
+
+<div class="quiz" id="quiz"></div>
+<div id="result" style="display:none"></div>
+
+<footer>
+  データ出典：各大学公式の入学試験要項・入試情報ページ（2026〜2027年度）／英検公式（CSEスコア）。<br>
+  制度は変更されることがあります。出願前に必ず各大学の募集要項をご確認ください。<br>
+  本ツールは英検アカデミーによる非公式の簡易診断です。
+</footer>
+</div>
+
+<script>
+"use strict";
+var LINE_URL = "https://lin.ee/XXXXXXX";
+var PASS_CSE = {1:1400, 2:1728, 2.5:1829, 3:1980, 4:2304, 5:2630};
+var GRADE_NAME = {0:"合格級なし",1:"3級",2:"準2級",2.5:"準2級プラス",3:"2級",4:"準1級",5:"1級"};
+
+/* ====== 回答state ====== */
+var A = {year:null, pass:null, exam:null, res:null, cse:null, when:null, skill:null};
+
+/* ====== クイズ定義 ====== */
+var STEPS = [
+ {key:"year", q:"いま何年生ですか？", sub:"あなたに合ったアドバイスに使います",
+  opts:[["中学生","中学生"],["高1","高1"],["高2","高2"],["高3","高3"],["浪人・その他","その他"]]},
+ {key:"pass", q:"持っている英検の級は？", sub:"いちばん上の合格級を選んでください",
+  opts:[[0,"まだ合格級なし"],[1,"3級"],[2,"準2級"],[2.5,"準2級プラス"],[3,"2級"],[4,"準1級"],[5,"1級"]]},
+ {key:"exam", q:"ベストスコアを取ったのは、どの級を受けたとき？", sub:"大学によって「どの級を受けたスコアか」で扱いが変わります",
+  opts:[[2,"準2級"],[2.5,"準2級プラス"],[3,"2級"],[4,"準1級"],[5,"1級"]]},
+ {key:"res", q:"その回の結果は？", sub:"不合格でもスコアは残ります。正直に選んでOK！",
+  opts:[["ok","合格した"],["ng","不合格だった"],["wait","結果待ち／覚えてない"]]},
+ {key:"cse", q:"ベストのCSEスコア（4技能合計）は？", input:true,
+  sub:"成績表の「4技能合計スコア」の数字です"},
+ {key:"when", q:"そのスコアはいつ取りましたか？", sub:"大学ごとにスコアの有効期限が違うため、判定に使います",
+  opts:[[1,"2024年3月以前"],[2,"2024年4月〜2025年1月"],[3,"2025年2月以降"],[3,"これから受ける予定"]]}
+];
+var step = 0;
+
+function renderQuiz(){
+  var s = STEPS[step];
+  var h = '<div class="prog">';
+  for(var i=0;i<STEPS.length;i++){ h += '<i class="'+(i<=step?'on':'')+'"></i>'; }
+  h += '</div>';
+  h += '<div class="qnum">Q'+(step+1)+' / '+STEPS.length+'</div>';
+  h += '<div class="qtitle">'+s.q+'</div>';
+  if(s.sub) h += '<div class="qsub">'+s.sub+'</div>';
+  if(s.input){
+    h += '<input class="num" type="number" inputmode="numeric" id="cseInput" placeholder="例: 2080" value="'+(A.cse||'')+'">';
+    h += '<div class="hint">💡 スコアがわからない場合は空欄のまま「次へ」→ 合格級の合格ラインで推定します。<br>成績表では「GP1-2」等の下にある <b>Total（4技能合計）</b> の数字です。</div>';
+    h += '<div class="navrow">'+(step>0?'<button class="btn back" onclick="goBack()">戻る</button>':'')+'<button class="btn next" onclick="submitCse()">次へ</button></div>';
+  } else {
+    h += '<div class="opts'+(s.opts.length<=3?' one':'')+'">';
+    s.opts.forEach(function(o, idx){
+      h += '<div class="opt" onclick="pick('+idx+')">'+o[1]+'</div>';
+    });
+    h += '</div>';
+    if(step>0) h += '<div class="navrow"><button class="btn back" onclick="goBack()">戻る</button></div>';
+  }
+  h += '<p class="disclaimer">かかる時間は約30秒。入力内容が送信されることはありません。</p>';
+  document.getElementById("quiz").innerHTML = h;
+  window.scrollTo({top:0});
+}
+function pick(idx){
+  var s = STEPS[step];
+  A[s.key] = s.opts[idx][0];
+  if(step < STEPS.length-1){ step++; renderQuiz(); }
+  else { diagnose(); }
+}
+function submitCse(){
+  var v = document.getElementById("cseInput").value;
+  A.cse = (v==="") ? null : Math.max(0, Math.min(3400, Number(v)));
+  step++; renderQuiz();
+}
+function goBack(){ if(step>0){ step--; renderQuiz(); } }
+
+/* ====== 大学データ ====== */
+function tierEval(c, tiers){
+  for(var i=0;i<tiers.length;i++){
+    var t = tiers[i];
+    if(t.cond !== false && c >= t.min){
+      var nx=null, gap=0;
+      for(var j=i-1;j>=0;j--){ if(tiers[j].cond!==false){ nx=tiers[j]; break; } }
+      if(nx) gap = nx.min - c;
+      return {st:"ok", bf:t.label, nx: nx?("あと"+gap+"点で「"+nx.label+"」"):null, gap:gap};
+    }
+  }
+  var low=null;
+  for(var k=tiers.length-1;k>=0;k--){ if(tiers[k].cond!==false){ low=tiers[k]; break; } }
+  if(!low) return {st:"lock", bf:"条件対象外", nx:null, gap:null};
+  var g = low.min - c;
+  return {st: g<=150?"near":"lock", bf:"あと"+g+"点", nx:"CSE"+low.min+"で「"+low.label+"」", gap:g, prog:Math.min(100,Math.round(c/low.min*100))};
+}
+
+/* minW: 有効期限の最低バケット(1=2024/3以前OK, 2=2024/4以降必要, 3=2025年頭以降必要) */
+var UNIS = [
+ {name:"帝京大学", way:"一般選抜（当日と高い方採用）", anaba:"法1.1倍の年も", minW:2, wNote:"2024年4月以降のスコアが必要",
+  ev:function(c,e,p,s){ return tierEval(c,[
+    {min:2304,label:"英語 満点換算",cond:e>=4},{min:2150,label:"英語 90点換算",cond:e>=3},
+    {min:1980,label:"英語 80点換算",cond:e>=3},{min:1829,label:"英語 75点換算",cond:e>=2.5},
+    {min:1728,label:"英語 70点換算",cond:e>=2}]);},
+  note:"医学部・薬学部・看護系は対象外。"},
+ {name:"大東文化大学", way:"共テ利用・全学部統一ほか", minW:2, wNote:"2024年4月以降のスコアが必要",
+  ev:function(c,e,p,s){ var r=tierEval(c,[
+    {min:1829,label:"英語 75点換算",cond:e>=2.5},{min:1728,label:"英語 70点換算",cond:e>=2}]);
+    if(c>=1700 && r.st!=="ok"){ return {st:"ok", bf:"多面的評価型に出願可", nx:"CSE1728で「英語70点換算」", gap:1728-c}; }
+    return r;},
+  note:"換算は75点が上限。多面的評価型（出願要件・合否不問）は後期3月出願あり。"},
+ {name:"千葉工業大学", way:"A日程タイプⅡほか（理系）", minW:2, wNote:"2024年4月以降のスコアが必要",
+  ev:function(c,e,p,s){ if(c>=1764){ return {st:"ok", bf:"英語試験なしで出願可", dt:"数学＋理科の2教科で受験（級不問）。", nx: c<2150?("あと"+(2150-c)+"点で共テ換算180点"):null, gap:c<2150?2150-c:0}; }
+    var g=1764-c; return {st:g<=150?"near":"lock", bf:"あと"+g+"点", nx:"CSE1764で「英語なし2教科」", gap:g, prog:Math.min(100,Math.round(c/1764*100))};},
+  note:"共テ利用は低スコアだと5割換算どまり（2150で180点）。"},
+ {name:"日本大学", way:"N全学統一方式", minW:1,
+  ev:function(c,e,p,s){ return tierEval(c,[
+    {min:2304,label:"英語 90点換算"},{min:2142,label:"英語 80点換算"},{min:1980,label:"英語 70点換算"}]);},
+  note:"満点換算はなし。2027年度からAN共通日程方式（法・経済・商など6学部）にも拡大。有効期限は要項で要確認。"},
+ {name:"東洋大学", way:"共テ利用・一般前期（全15学部）", anaba:"5科目均等型1.9倍", minW:3, wNote:"2025年4月以降のスコアが必要（一般・共テ利用）",
+  ev:function(c,e,p,s){ return tierEval(c,[
+    {min:2304,label:"共テ英語 満点換算",cond:e>=3},{min:2150,label:"共テ英語 9割換算",cond:e>=3},
+    {min:1980,label:"共テ英語 8割換算",cond:e>=3}]);},
+  note:"2級以上の受験が条件（不合格でも可）。当日と高い方採用。年内の総合型でも換算あり。"},
+ {name:"駒澤大学", way:"全学部統一日程（当日と高い方採用）", minW:1,
+  ev:function(c,e,p,s){ return tierEval(c,[{min:1950,label:"英語 75点換算"}]);},
+  note:"級の指定なし。準1級でも75点で頭打ち（保険向き）。有効期限は要項で要確認。"},
+ {name:"専修大学", way:"前期A方式・全国入試", anaba:"全国入試2.2倍", minW:1,
+  ev:function(c,e,p,s){ return tierEval(c,[
+    {min:2304,label:"英語 100点満点換算",cond:e>=4},{min:2150,label:"英語 90点換算",cond:p>=3},
+    {min:1980,label:"英語 80点換算",cond:e>=3}]);},
+  note:"90点は「2級合格＋CSE2150」、満点は準1級受験スコアが条件。全国入試は倍率低め。有効期限は要項で要確認。"},
+ {name:"神奈川大学", way:"給費生試験・一般前期後期・総合型", anaba:"給費生 法律2.4倍", minW:2, wNote:"2024年4月以降のスコアが必要",
+  ev:function(c,e,p,s){ if(e<3) return {st:"lock", bf:"準2級のスコアは対象外", nx:"2級以上を受験したスコアが必要", gap:null};
+    return tierEval(c,[{min:2304,label:"英語 満点換算"},{min:2150,label:"英語 90点換算"},{min:1980,label:"英語 80点換算"}]);},
+  note:"給費生（返還不要の奨学金＝法・経済で年105万×4年）に届かなくても「一般入試免除合格」で年内に合格確保が可能。"},
+ {name:"京都産業大学", way:"一般前期・中期（3学部）※2027新設", minW:3, wNote:"2025年1月以降のスコアが必要",
+  ev:function(c,e,p,s){ return tierEval(c,[
+    {min:2300,label:"英語 満点換算",cond:e>=4},{min:2150,label:"英語 85点換算",cond:e>=3},
+    {min:1980,label:"英語 70点換算",cond:e>=3}]);},
+  note:"国際関係・外国語・文化の3学部（当日と高い方採用）。共テ利用は全学部対象。"},
+ {name:"龍谷大学", way:"共テ併用・共テ利用（全日程）", minW:2, wNote:"2024年4月以降のスコアが必要",
+  ev:function(c,e,p,s){ return tierEval(c,[
+    {min:2300,label:"英語 満点換算",cond:e>=4},{min:2150,label:"英語 85点換算",cond:e>=3},
+    {min:1950,label:"英語 70点換算",cond:e>=3}]);},
+  note:"公募推薦は4段階刻み（1950→80点など）で2級帯にさらに有利。独自試験のみの方式は対象外。"},
+ {name:"成蹊大学", way:"E方式（2教科型／高い方採用）", minW:3, wNote:"2025年1月以降のスコアが必要",
+  ev:function(c,e,p,s){ return tierEval(c,[
+    {min:2600,label:"英語 満点換算"},{min:2300,label:"英語 9割換算"},{min:1950,label:"英語 70点換算"}]);},
+  note:"準1級帯から本領。英検解禁初年度に志願者2倍超＝人気学科は激戦。"},
+ {name:"成城大学", way:"共テ利用B方式・N方式", anaba:"N方式社イノ2.4倍", minW:2, wNote:"2024年1月以降のスコアが必要",
+  ev:function(c,e,p,s){ return tierEval(c,[
+    {min:2450,label:"英語 満点換算"},{min:2300,label:"英語 9割換算"},{min:2125,label:"英語 8割換算"},{min:1950,label:"英語 7割換算"}]);},
+  note:"級・合否不問。2027年度からS方式にも拡大、経済学部に英検必須方式（当日国語のみ予定）新設予定。"},
+ {name:"明治学院大学", way:"全学部日程（英語外部利用型）", anaba:"情報数理2.8倍", minW:1,
+  ev:function(c,e,p,s){ if(p>=3||c>=1980){ return {st:"ok", bf:"英語まるごと免除", dt:"国語＋選択科目の2科目だけで受験できます。準1級は不要。", nx:null, gap:0}; }
+    var g=1980-c; return {st:g<=150?"near":"lock", bf:"あと"+g+"点", nx:"2級合格 or CSE1980で「英語免除」", gap:g, prog:Math.min(100,Math.round(c/1980*100))};},
+  note:"免除方式は人気で倍率10倍超の学科もある（狙い目は情報数理・法/政治・仏文など）。有効期限は要項で要確認。"},
+ {name:"獨協大学", way:"外検プラス（検定料0円の併願）", minW:1,
+  ev:function(c,e,p,s){ if(c>=2100) return {st:"ok", bf:"英語なし併願を追加可", dt:"英語系学科を含む対象学科に、検定料0円で出願を1枚足せます。", nx:null, gap:0};
+    if(c>=1980) return {st:"ok", bf:"英語なし併願を追加可", dt:"法・経済・経営などの対象学科に、検定料0円で出願を1枚足せます。", nx:"あと"+(2100-c)+"点で英語系学科も対象", gap:2100-c};
+    var g=1980-c; return {st:g<=150?"near":"lock", bf:"あと"+g+"点", nx:"CSE1980で「外検プラス」対象", gap:g, prog:Math.min(100,Math.round(c/1980*100))};},
+  note:"基準は学科で異なるため要項で要確認。"},
+ {name:"國學院大學", way:"A日程（英語なし2科目）", anaba:"観光まちづくり4.0倍", minW:1, wNote:"2023年4月以降のスコアが必要",
+  ev:function(c,e,p,s){ if(e>=3&&c>=1950) return {st:"ok", bf:"英語なし2科目（全学部級）", dt:"経済・観光まちづくり含む対象学部に出願可。", nx:null, gap:0};
+    if(e>=2&&c>=1700) return {st:"ok", bf:"英語なし2科目（法・文など）", dt:"法学部・文学部（日文・史学）・神道文化などに出願可。", nx:e>=3?("あと"+(1950-c)+"点で経済学部なども対象"):"2級以上の受験スコアで経済学部なども対象", gap:e>=3?1950-c:null};
+    var g=1700-c; return {st:g<=150?"near":"lock", bf:"あと"+g+"点", nx:"CSE1700で「英語なし2科目」", gap:g, prog:Math.min(100,Math.round(c/1700*100))};},
+  note:"経済学部はB1必要＝準2級のスコアは不可。外部型は高倍率の学科もあり。"},
+ {name:"武蔵大学", way:"グローバル型（不合格でも出願可）", anaba:"経済2.1〜2.5倍", minW:3, wNote:"2025年2月以降のスコアが必要",
+  ev:function(c,e,p,s){ if(e<2) return {st:"lock", bf:"準2級以上の受験が必要", nx:null, gap:null};
+    return tierEval(c,[
+    {min:2400,label:"英語 95%換算"},{min:2300,label:"英語 90%換算"},{min:2184,label:"英語 85%換算"},
+    {min:2067,label:"英語 80%換算"},{min:1950,label:"英語 75%換算"}]);},
+  note:"準2級以上なら合否不問。倍率は通常方式の半分以下の年も（合格最低点は高め）。2027年度は方式2回に拡大。"},
+ {name:"近畿大学", way:"公募推薦（全学部）／一般は一部学部", minW:2, wNote:"2023年11月以降のスコアが必要",
+  ev:function(c,e,p,s){ return tierEval(c,[
+    {min:2300,label:"英語 満点換算",cond:e>=4},{min:2150,label:"英語 85点換算",cond:e>=3},
+    {min:1980,label:"英語 70点換算",cond:e>=3}]);},
+  note:"当日と高い方採用。高得点科目重視方式ならみなし得点×2。一般で全学部は不可（2027年度から法学部一般に新設）。"},
+ {name:"明治大学", way:"全学部統一（経営・農・国際日本など）", minW:1,
+  ev:function(c,e,p,s){ if(p>=4) return {st:"ok", bf:"英語 満点換算", dt:"準1級合格でMARCHの英語が満点あつかい。", nx:null, gap:0};
+    if(p>=3&&c>=2088) return {st:"ok", bf:"英語 9割換算", nx:"準1級合格で満点換算", gap:2304-c};
+    if(p>=3&&c>=1980) return {st:"ok", bf:"英語 8割換算", nx:"あと"+(2088-c)+"点で9割換算", gap:2088-c};
+    if(p>=3) return {st:"near", bf:"あと"+(1980-c)+"点", nx:"CSE1980で8割換算", gap:1980-c};
+    return {st:"lock", bf:"2級合格が必要", nx:"まず2級合格＋CSE1980で8割換算", gap:null};},
+  note:"8割・9割は「2級合格時のCSE」が条件。商学部は対象外（別制度）。有効期限は要項で要確認。"},
+ {name:"中央大学", way:"学部別・英語外部試験利用方式", anaba:"経済3.8倍/総政2.9倍", minW:3, wNote:"出願から2年以内のスコアが必要",
+  ev:function(c,e,p,s){ var wins=[];
+    if(p>=3&&c>=1980) wins.push("文学部＝英語免除・2科目");
+    if(e>=3&&c>=2150) wins.push("商学部＝英語免除・2科目");
+    if(e>=3&&c>=1728) wins.push("経済学部＝得点換算");
+    if(c>=2304) wins.push("総合政策＝最大50点加点");
+    if(wins.length) return {st:"ok", bf: wins[0].indexOf("免除")>-1?"英語免除あり":"換算・加点あり", dt:"使える方式："+wins.join("／"), nx:(e>=3&&c<2150)?("あと"+(2150-c)+"点で商学部の免除も"):null, gap:(e>=3&&c<2150)?2150-c:0};
+    var g=1728-c; return {st:g<=150?"near":"lock", bf:"あと"+g+"点", nx:"CSE1728で経済学部の換算対象", gap:g, prog:Math.min(100,Math.round(c/1728*100))};},
+  note:"免除枠は高倍率（商8.8倍・文9.2倍）。経済の換算型・総政の加点型は一般より低倍率。2027年度は商の基準1980へ引き下げ予定。"},
+ {name:"東京理科大学", way:"A方式（2教科＋英語資格検定）", minW:2, wNote:"2024年4月以降のスコアが必要",
+  ev:function(c,e,p,s){ if(c>=1950) return {st:"ok", bf:"出願資格クリア", dt:"共テ2教科（例：数学＋理科）だけで受験可。英語は共テも不要。加点はなく準1でも2級スコアでも同じ扱い。", nx:null, gap:0};
+    var g=1950-c; return {st:g<=150?"near":"lock", bf:"あと"+g+"点", nx:"CSE1950で出願資格（英語なし2教科）", gap:g, prog:Math.min(100,Math.round(c/1950*100))};},
+  note:"グローバル方式は2026年度から廃止→本方式に。昼間全7学部・2学科まで併願可・各学科5名ほどの少数枠。"},
+ {name:"早稲田大学 文・文化構想", way:"英語4技能テスト利用方式", hard:true, minW:3, wNote:"2025年2月以降のスコアが必要",
+  ev:function(c,e,p,s){ var so=(s===null)?null:(s>=500);
+    if(c>=2200&&so===true) return {st:"ok", bf:"出願基準クリア", dt:"当日の英語なし、国語＋地歴の2教科で早稲田に挑めます（級・合否不問）。", nx:null, gap:0};
+    if(c>=2200) return {st:"near", bf:"総点はクリア", nx:"4技能すべて500以上が必要（1技能でも欠けると不可）", gap:0};
+    var g=2200-c; return {st:g<=150?"near":"lock", bf:"あと"+g+"点", nx:"CSE2200＋各技能500で出願可", gap:g, prog:Math.min(100,Math.round(c/2200*100))};},
+  note:"他の外部試験が順次対象外になる中、英検は継続。"},
+ {name:"早稲田大学 国際教養（SILS）", way:"一般選抜（加点）", hard:true, minW:1,
+  ev:function(c,e,p,s){ if(p>=5) return {st:"ok", bf:"＋20点 加点", nx:null, gap:0};
+    if(p>=4) return {st:"ok", bf:"＋14点 加点", nx:"1級合格で＋20点", gap:null};
+    if(p>=3) return {st:"ok", bf:"＋7点 加点", nx:"準1級合格で＋14点", gap:null};
+    return {st:"lock", bf:"加点対象外", nx:"2級合格から加点（＋7点）", gap:null};},
+  note:"加点は合格級ベース。未提出でも出願は可能。"},
+ {name:"慶應義塾大学 文学部", way:"一般選抜（英語の代替）", hard:true, minW:3, wNote:"出願前約2年以内のスコアが必要",
+  ev:function(c,e,p,s){ if(c>=2500) return {st:"ok", bf:"英語試験の代替可", dt:"小論文＋地歴で受験できます（級・合否不問）。", nx:null, gap:0};
+    var g=2500-c; return {st:g<=150?"near":"lock", bf:"あと"+g+"点", nx:"CSE2500で英語試験の代替可", gap:g, prog:Math.min(100,Math.round(c/2500*100))};},
+  note:"慶應で使えるのは文学部のみ。換算方法は非公表。"}
+];
+
+/* ====== 動画レコメンド ====== */
+var VIDEOS = {
+ matome:  {id:"uM3sISu3wy8", t:"2027年の大学受験の英検利用はこれを見れば全てわかる", r:"9.2万回再生の総まとめ"},
+ nittou:  {id:"fXuxEd0-ZmA", t:"日東駒専に最短で合格する方法／必要な級とスコア換算の落とし穴", r:"日東駒専を狙うなら"},
+ seisei:  {id:"RyD5dY3oTgw", t:"成成明学獨國武が難化。攻略法と穴場大学ランキング", r:"1.6万回再生・穴場がわかる"},
+ anaba2:  {id:"eRSWP1y-nfs", t:"MARCH・日東駒専・成成明学獨國武で英検2級が活きる穴場5選", r:"2級ホルダー向け"},
+ march:   {id:"Ye2Gtl90fPc", t:"MARCH英検利用で必要な級とCSEスコアを大学・学部別に解説", r:"MARCH志望なら必見"},
+ chuo:    {id:"w2zJzFkVr6c", t:"中央大学の英検利用｜学部別の級とスコア・2027年度の変更点", r:"英語免除の使い方"},
+ rikkyo:  {id:"jQfSyAs4Ipg", t:"立教大学の英検利用で失敗しないためのCSEスコアと攻略法", r:"準1級ホルダー向け"},
+ sophia:  {id:"WbJ6tiw3kJA", t:"上智のTEAP利用入試で英検が使えるように！変更点と攻略法", r:"最難関を狙うなら"},
+ kansai:  {id:"-mr7eufMa0A", t:"関関同立・産近甲龍・摂神追桃で英検2級が活きる関西の穴場5選", r:"関西の受験生向け"},
+ study2:  {id:"SwBHMBe_f9U", t:"英検2級に最短合格するための勉強法を徹底解説", r:"まず2級を取るなら"},
+ studyP2: {id:"lzYLtA8o9jY", t:"英語が苦手でも3ヶ月で英検準2級に合格する方法", r:"準2級を最短で"},
+ studyP1: {id:"ScokwpRDWxU", t:"英検準1級に最速合格！本気の勉強法を徹底解説", r:"準1級に挑戦するなら"},
+ listen:  {id:"oIuvT7aDOlk", t:"英検2級はリスニングで9割取ればほぼ合格。2週間の勉強法", r:"スコアを上積みしたい人へ"}
+};
+function pickVideos(cse, exam, res){
+  var v = [];
+  if(res==="ng"){
+    if(exam>=4) v.push(VIDEOS.studyP1); else if(exam>=3) v.push(VIDEOS.listen); else v.push(VIDEOS.studyP2);
+  }
+  if(cse < 1950){ v.push(VIDEOS.study2); v.push(VIDEOS.matome); }
+  else if(cse < 2150){ v.push(VIDEOS.matome); v.push(VIDEOS.nittou); v.push(VIDEOS.seisei); }
+  else if(cse < 2304){ v.push(VIDEOS.anaba2); v.push(VIDEOS.march); v.push(VIDEOS.chuo); }
+  else { v.push(VIDEOS.rikkyo); v.push(VIDEOS.march); v.push(VIDEOS.sophia); }
+  /* 重複除去して3本まで */
+  var seen={}, out=[];
+  v.forEach(function(x){ if(!seen[x.id] && out.length<3){ seen[x.id]=1; out.push(x); } });
+  return out;
+}
+
+/* ====== 診断本体 ====== */
+function diagnose(){
+  var p = Number(A.pass), e = Number(A.exam), res = A.res, w = Number(A.when);
+  if(res==="ok" && e>p) p = e; /* 受験級で合格→合格級を自動更新 */
+  var c = (A.cse!==null && !isNaN(A.cse)) ? A.cse : (PASS_CSE[p] || 1400);
+  var s = A.skill;
+
+  var ok=[], near=[], lock=[], all=[];
+  UNIS.forEach(function(u){
+    var r = u.ev(c,e,p,s); r.u=u;
+    /* 有効期限チェック */
+    if(w < u.minW && r.st==="ok"){
+      r.st="exp"; r.expBf=r.bf;
+      r.bf="⚠ 期限切れの可能性";
+      r.nx = (u.wNote||"新しいスコアが必要")+"。再受験でスコアを取り直せば「"+r.expBf+"」が復活します";
+    }
+    all.push(r);
+    if(r.st==="ok") ok.push(r); else if(r.st==="near"||r.st==="exp") near.push(r); else lock.push(r);
+  });
+
+  /* 次の壁（最小gap 1つ） */
+  var walls=[];
+  all.forEach(function(r){ if((r.st==="ok"||r.st==="near") && r.gap && r.gap>0) walls.push({name:r.u.name, txt:r.nx, gap:r.gap}); });
+  walls.sort(function(a,b){return a.gap-b.gap;});
+  var wall = walls.length ? walls[0] : null;
+
+  var html='';
+  html += '<div class="hero"><div class="sub">'+A.year+'・'+GRADE_NAME[e]+'受験のスコアで診断</div><div class="sc">CSE '+c+'</div>'
+    +'<div class="counts"><div class="cnt">今すぐ使える <b>'+ok.length+'</b>校</div><div class="cnt">あと少し <b>'+near.length+'</b>校</div><div class="cnt">これから <b>'+lock.length+'</b>校</div></div></div>';
+
+  /* 不合格救済 */
+  if(res==="ng"){
+    var ngOk = ok.length;
+    html += '<div class="rescue"><h3>😌 そのスコア、死んでません</h3><p>英検は級に落ちても<b>CSEスコアが残ります</b>。あなたのスコアのまま出願・換算に使える大学が、いま<b>'+ngOk+'校</b>あります。武蔵・東京理科大・千葉工大などは「合否不問」。落ちた回のスコアが、そのまま武器になります。</p></div>';
+  }
+
+  /* 次の壁 */
+  if(wall){
+    var pct = Math.min(99, Math.round(c/(c+wall.gap)*100));
+    html += '<div class="wall"><div class="t">🎯 あなたの次の壁</div><div class="big">あと '+wall.gap+' 点</div><div class="d">'+wall.name+'：'+wall.txt.replace(/^あと\d+点で/,"")+'</div>'
+      +'<div class="bar"><i style="width:'+pct+'%"></i></div><div class="pct">達成度 '+pct+'%　※S-CBTなら挑戦回数を増やせます</div></div>';
+  }
+
+  function card(r){
+    var u=r.u;
+    var cls = r.st==="ok"?"bf-ok":(r.st==="near"?"bf-near":(r.st==="exp"?"bf-exp":"bf-lock"));
+    var h='<div class="u"><div class="u-head"><div><div class="u-name">'+u.name+(u.anaba?'<span class="anaba">穴場 '+u.anaba+'</span>':'')+'</div><div class="u-way">'+u.way+'</div></div><span class="benefit '+cls+'">'+r.bf+'</span></div>';
+    if(r.dt) h+='<div class="u-detail">'+r.dt+'</div>';
+    if(r.nx) h+='<div class="u-next">▶ '+r.nx+'</div>';
+    if(u.note) h+='<div class="caution">'+u.note+'</div>';
+    return h+'</div>';
+  }
+  if(ok.length){ html+='<div class="sec-t">✅ 今すぐ使える<span class="n">'+ok.length+'校</span></div>'; ok.forEach(function(r){html+=card(r);}); }
+  if(near.length){ html+='<div class="sec-t">🔜 あと少し・要チェック<span class="n">'+near.length+'校</span></div>'; near.forEach(function(r){html+=card(r);}); }
+
+  /* 動画レコメンド */
+  var vids = pickVideos(c,e,res);
+  html += '<div class="sec-t">📺 あなたにおすすめの動画</div><div class="vids">';
+  vids.forEach(function(v){
+    html += '<a class="vid" href="https://www.youtube.com/watch?v='+v.id+'" target="_blank"><img src="https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg" alt=""><div><div class="vt">'+v.t+'</div><div class="vr">▶ '+v.r+'</div></div></a>';
+  });
+  html += '</div>';
+
+  if(lock.length){ html+='<div class="sec-t">🔒 級・スコアを上げると開く<span class="n">'+lock.length+'校</span></div>'; lock.forEach(function(r){html+=card(r);}); }
+
+  /* CTA（診断結果連動） */
+  var ctaTxt = wall ? ('「あと'+wall.gap+'点」の壁、どこを直せば越えられるか<br>スクショを送ってもらえれば無料で個別アドバイスします。')
+                    : 'この結果をもとに、出願プランを一緒に整理しませんか？<br>スクショを送ってもらえれば無料で個別アドバイスします。';
+  var ctaBtn = wall ? ('あと'+wall.gap+'点の伸ばし方をLINEで聞く（無料）') : 'LINEで出願プランを相談する（無料）';
+  html += '<div class="cta"><p>'+ctaTxt+'</p><a href="'+LINE_URL+'">'+ctaBtn+'</a><button id="copyBtn">結果をテキストでコピー</button></div>';
+  html += '<button class="redo" onclick="location.reload()">最初から診断しなおす</button>';
+  html += '<p class="disclaimer">※2027年度入試の大学公式情報ベース。要項未公表分は前年度実績・公式予告に基づきます。出願前に必ず募集要項をご確認ください。</p>';
+
+  document.getElementById("quiz").style.display="none";
+  var box=document.getElementById("result");
+  box.innerHTML=html; box.style.display="block";
+  window.scrollTo({top:0});
+
+  document.getElementById("copyBtn").addEventListener("click", function(){
+    var lines=["【英検CSE診断】"+A.year+"・"+GRADE_NAME[e]+"受験／CSE "+c+(res==="ng"?"（不合格回のスコア）":""),
+      "✅今すぐ使える："+ok.map(function(r){return r.u.name+"("+r.bf+")";}).join("、")||"なし",
+      "🔜あと少し："+near.map(function(r){return r.u.name+"("+r.bf+")";}).join("、")||"なし"];
+    if(wall) lines.push("🎯次の壁：あと"+wall.gap+"点で "+wall.name);
+    var txt=lines.join("\n");
+    if(navigator.clipboard){ navigator.clipboard.writeText(txt).then(function(){ alert("コピーしました！LINEに貼って相談できます。"); }); }
+    else { prompt("以下をコピーしてください", txt); }
+  });
+}
+
+renderQuiz();
+</script>
+</body>
+</html>
