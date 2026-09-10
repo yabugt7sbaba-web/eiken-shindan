@@ -206,11 +206,11 @@ var UNIS = [
  {name:"駒澤大学", way:"全学部統一日程（当日と高い方採用）", minW:1,
   ev:function(c,e,p,s){ return tierEval(c,[{min:1950,label:"英語 75点換算"}]);},
   note:"級の指定なし。準1級でも75点で頭打ち（保険向き）。有効期限は要項で要確認。"},
- {name:"専修大学", way:"前期A方式・全国入試", anaba:"全国入試2.2倍", minW:1,
+ {name:"専修大学", way:"前期A方式・全学部入試など", anaba:"全学部入試で倍率減", minW:1,
   ev:function(c,e,p,s){ return tierEval(c,[
     {min:2304,label:"英語 100点満点換算",cond:e>=4},{min:2150,label:"英語 90点換算",cond:p>=3},
     {min:1980,label:"英語 80点換算",cond:e>=3}]);},
-  note:"90点は「2級合格＋CSE2150」、満点は準1級受験スコアが条件。全国入試は倍率低め。有効期限は要項で要確認。"},
+  note:"90点は「2級合格＋CSE2150」、満点は準1級受験スコアが条件。英検が使えるのは前期A方式や全学部入試など（※名前の似た「全国入試」では使えない）。有効期限は要項で要確認。"},
  {name:"神奈川大学", way:"給費生試験・一般前期後期・総合型", anaba:"給費生 法律2.4倍", minW:2, wNote:"2024年4月以降のスコアが必要",
   ev:function(c,e,p,s){ if(e<3) return {st:"lock", bf:"準2級のスコアは対象外", nx:"2級以上を受験したスコアが必要", gap:null};
     return tierEval(c,[{min:2304,label:"英語 満点換算"},{min:2150,label:"英語 90点換算"},{min:1980,label:"英語 80点換算"}]);},
