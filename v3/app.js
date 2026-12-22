@@ -6,7 +6,7 @@
    ・点検：node check_kekka_anA.js（787通りを、LINE版の判定と突き合わせる） */
 (function () {
   'use strict';
-  var V = '1221a';
+  var V = '1222a';
   var LINE_CHAT = 'https://line.me/R/oaMessage/@316ojdhu/';                                              // 英検アカデミーの公式LINEのトーク
   var LINE_START = 'https://line.me/R/oaMessage/@316ojdhu/?%E3%80%90%E5%A4%A7%E5%AD%A6%E8%A8%BA%E6%96%AD%E3%80%91'; // 【大学診断】を入れた状態で開く
   var YEAR = '2027年度入試の情報';
@@ -221,10 +221,12 @@
     var plain = !ref && !tk && u.split('・').every(function (x) { return PLAIN[x]; });
     var useNote = plain ? '' : u.replace(/^【特待】/, '');
     var need = /^合格が必要/.test(p), free = /問わない/.test(p);
-    var pNote = (/（(.+)）$/.exec(p) || [])[1] || ((need || free) ? '' : p);
+    // 12/22：「合格が必要」「問わない」のどちらでもない文（取得した級で点が決まる・要項に記載なし など）は、かっこの中だけでなく全文を「級の合否：」を付けて出す
+    var pNote = (need || free) ? ((/（(.+)）$/.exec(p) || [])[1] || '') : (p ? '級の合否：' + p : '');
     var q = '';
     if (need) q += '<span class="pp need">級の合格が必要</span>';
     else if (free) q += '<span class="pp">級の合否は問わない</span>';
+    if (r[3] & 4) q += '<span class="pp en">英語の受験も必要</span>';   // 12/22：換算・加点を使っても、当日か共通テストの英語を受ける方式
     if (pNote) q += '<span>' + esc(pNote) + '</span>';
     if (useNote) q += '<span>［' + esc(useNote) + '］</span>';
     return '<div class="wy' + (ref ? ' ref' : '') + (tk ? ' tkw' : '') + '"><div class="wy-t">' + cats(r[8]).map(pill).join('') + '</div>'
