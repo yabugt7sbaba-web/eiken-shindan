@@ -3,18 +3,22 @@
    ・データは1つ：data.bin（gzip で縮めた物。ページの中で開く）を先に読み、開けない端末では data.js を読む。どちらも build_kekka_anA.py が作る。
    ・大学の一覧・校数・「次の目標」の方式は、全1,765方式から、ページの中で絞り込む
      （どの段階で使えるかの印は、作る時に LINE版と同じ判定で入れてある）。カードの短い文・次の目標の例・注意書きは LINE版の文をそのまま使う。
-   ・点検：node check_kekka_anA.js（787通りを、LINE版の判定と突き合わせる） */
+   ・12/22 夕（1222b）：「大学受験には、準1級が有利」のエリア（p1Html）を足し、「あと2問」の所を無料相談に変えた。データは build_kekka_1222b.py が作る。
+   ・点検：node check_kekka_1222b.js（787通りを、LINE版の判定と突き合わせる） */
 (function () {
   'use strict';
-  var V = '1222a';
+  var V = '1222b';
   var LINE_CHAT = 'https://line.me/R/oaMessage/@316ojdhu/';                                              // 英検アカデミーの公式LINEのトーク
   var LINE_START = 'https://line.me/R/oaMessage/@316ojdhu/?%E3%80%90%E5%A4%A7%E5%AD%A6%E8%A8%BA%E6%96%AD%E3%80%91'; // 【大学診断】を入れた状態で開く
+  var CONTACT = 'https://eiken-academy.com/contact/?utm_source=line&utm_medium=daigaku_shindan&utm_campaign=line_daigaku_shindan&utm_content=kekka'; // 無料相談（結果ページから、と分かる印つき）
   var YEAR = '2027年度入試の情報';
 
-  var D, R, S, UN, CI;
+  var D, R, S, UN, CI, BK;
   function setData(d) {
     D = d; R = d.rows; S = d.S; UN = d.unis; CI = {};
     d.ctx.forEach(function (c, i) { CI[c] = i; });
+    BK = {};
+    Object.keys(d.res).forEach(function (k) { BK[d.res[k].b] = k; });   // 答えの組み合わせ → 鍵（準1級のエリアで、同じ条件の「準1級に合格」の結果を引く）
   }
 
   function esc(s) {
@@ -153,7 +157,8 @@
     G2a: ['2級', 'CSE 1980以上'], G2b: ['2級', 'CSE 2100以上'], G2c: ['2級', 'CSE 2200以上'],
     PG1a: ['準1級', 'CSE 2304以上'], PG1b: ['準1級', 'CSE 2500以上'], G1: ['1級', 'CSE 2630以上']
   };
-  function prep(m) {
+  function prep(m) { return addP1(prepBase(m)); }
+  function prepBase(m) {
     var res = m.res, bx = m.bx, x = { m: m, res: res, bx: bx, sc: {} };
     if (bx.K === 'A') return x;
     x.head = res.h.map(T); x.next = res.n.map(T); x.disc = res.d.map(T);
@@ -205,6 +210,21 @@
       x.ex = [res.x || []];
       x.sc.nx = { k: 'nx', unis: x.NX, lead: exLeads(res.x || []), label: x.goal };
     }
+    return x;
+  }
+  /* 12/22：準1級がまだ次の目標に出ていない人（D.p1 の段階）に、「大学受験には、準1級が有利」のエリアを足す。
+     大学の一覧・主な10校は、同じ条件の「準1級に合格（CSE 2304以上）」の結果（H_PG1a）と同じ物。点が上がる例は D.up・D.upc（build_kekka_1222b.py が、要項と突き合わせた方式だけから選ぶ） */
+  function addP1(x) {
+    var bx = x.bx, on = D.p1 && D.p1[bx.K];
+    if (!on || on.indexOf(bx.st) < 0) return x;
+    var code = x.res.b.slice(-3), p = prepBase(model(BK['H_PG1a_' + code])), has2 = bx.K === 'H' && (bx.st === 'G2a' || bx.st === 'G2b');
+    p.from = has2 ? 'いま' : '2級';
+    p.fromN = has2 ? nWays(x.U) : model(BK['H_G2a_' + code]).u.reduce(function (n, g) { return n + g[1].length; }, 0);
+    p.toN = nWays(p.U);
+    p.up = D.upc[code][0].map(function (j) { return D.up[j]; });
+    p.upOut = D.upc[code][1];
+    x.p1 = p;
+    x.sc.p1 = { k: 'p1', unis: p.U, extra: p.TONLY, lead: p.sc.u.lead, toku: true, label: '準1級に合格（CSE 2304以上）' };
     return x;
   }
   function exLeads(list) {   // 「たとえば」の例（LINE版の1行を分けた物）→ 大学ごとの、いちばん上に出す短い文
@@ -312,9 +332,7 @@
     if (x.MAIN.length) {
       h += '<div class="sh has-tap"><h2>主な' + x.MAIN.length + '校</h2>' + TAP + '</div><div class="grid">';
       x.MAIN.forEach(function (m, i) {
-        var k = m.lead.c;
-        h += '<button type="button" class="tile k-' + k + '" data-main="' + i + '"><b>' + esc(m.u.n) + '</b><span class="tr">' + pill(k)
-          + '<span class="go">' + (m.o ? '<span class="mo">ほか' + m.o + '方式</span>' : '') + ico('right') + '</span></span></button>';
+        h += tileHtml(m, i, 'data-main');
       });
       h += '</div>';
     } else if (!x.U.length) {
@@ -376,14 +394,58 @@
     if (x.s0end) h += '<p class="s0-end">' + esc(x.s0end) + '</p>';
     return h;
   }
-  function backHtml() {
-    var a = D.ask;
-    return '<section class="back" id="cta"><span class="q2"><i>1</i><i>2</i>あと2問</span><h2>' + esc(a.t) + '</h2>'
-      + '<p>次の質問：<span class="nw">「' + esc(a.b) + '」</span></p>'
-      + '<a class="line-btn" href="' + LINE_CHAT + '">' + ico('chat') + 'LINEのトークに戻る</a></section>';
+  function val(v) {   // 「100点」「70%」の数字を大きく、単位を小さく
+    var m = /^(\d+)(.*)$/.exec(v);
+    return m ? '<b>' + m[1] + '</b>' + esc(m[2]) : '<b class="w">' + esc(v) + '</b>';
+  }
+  function tileHtml(m, i, attr) {
+    var k = m.lead.c;
+    return '<button type="button" class="tile k-' + k + '" ' + attr + '="' + i + '"><b>' + esc(m.u.n) + '</b><span class="tr">' + pill(k)
+      + '<span class="go">' + (m.o ? '<span class="mo">ほか' + m.o + '方式</span>' : '') + ico('right') + '</span></span></button>';
+  }
+  /* CSEスコアの満点：2級 2600・準1級 3000（4技能の合計。英検協会「英検CSEスコア」の技能ごとの満点 650・750 の4つ分）。準1級の合格基準 2304 */
+  var CSE = { line: 2304, g2: 2600, p1: 3000 };
+  function cseRow(cls, name, max, tail) {
+    var r = CSE.line / max * 100;
+    return '<div class="cb ' + cls + '"><div class="cb-l"><b>' + name + '</b>を受けるなら</div>'
+      + '<div class="cb-v">満点の<b class="num">約' + Math.round(r) + '<small>%</small></b>' + tail + '</div><div class="cb-t"><i style="width:' + r.toFixed(1) + '%"></i></div></div>';
+  }
+  function p1Html(x) {
+    var p = x.p1;
+    if (!p) return '';
+    var h = '<section class="p1" id="p1"><div class="p1-top"><span class="p1-tag">' + ico('target') + 'その先の目標</span>'
+      + '<h2>大学受験には、<span class="nw"><b>準1級</b>が有利です</span></h2></div><div class="p1-in">';
+    h += '<div class="mr"><h3 class="mr-h"><i class="num">1</i><span>' + (p.toN > p.fromN ? 'もらえる点も、<span class="nw">使える方式も増える</span>' : '同じ方式でも、<span class="nw">もらえる点が上がる</span>') + '</span></h3>'
+      + '<div class="ut"><div class="ut-h"><span>同じ方式でもらえる点の例</span><span>2級</span><span></span><span>準1級</span></div>'
+      + p.up.map(function (e) {
+        return '<div class="ut-r"><div class="ut-n"><b>' + esc(UN[R[e[0]][0]]) + '</b><span>' + esc([e[1], e[2]].filter(Boolean).join('｜')) + '</span><em>' + pill(e[5]) + (e[6] ? esc(e[6]) : '') + '</em></div>'
+          + '<div class="ut-a num">' + val(e[3]) + '</div><div class="ut-y">' + ico('arrow') + '</div><div class="ut-b num">' + val(e[4]) + '</div></div>';
+      }).join('') + '</div>'
+      + (p.toN > p.fromN ? '<p class="mr-c"><span>この条件で使える方式</span><span class="nw">' + p.from + ' <span class="num">' + p.fromN + '</span> → <b>準1級 <span class="num">' + p.toN + '</span></b></span></p>' : '')
+      + '<p class="mr-n">2級（CSE 1980）と準1級（CSE 2304）の合格者で比べた例です。' + (p.upOut ? '選んだ条件の外の大学も入れています。' : '') + '英語の試験も受ける方式や、評定などの条件がある方式もあります。</p></div>';
+    h += '<div class="mr"><h3 class="mr-h"><i class="num">2</i><span>高いCSEスコアも、<span class="nw">準1級の方が効率的</span></span></h3>'
+      + '<p class="mr-l"><b class="num">CSE 2304</b>（準1級の合格ライン）を取るには</p>'
+      + cseRow('c2', '2級', CSE.g2, 'が必要') + cseRow('c1', '準1級', CSE.p1, 'で届く')
+      + '<p class="mr-p">準1級は問題が難しくなりますが、スコアの上限も高い級です。2級で満点近くをねらうより、届くまでに余裕があります。</p>'
+      + '<p class="mr-p">2級は何点取っても、CEFR（英語力のめやす）はB1まで。<b>B2は準1級から</b>です。</p>'
+      + '<p class="mr-n">％は、CSEスコアの満点（2級2600・準1級3000）に対する割合です。正答率とは違います。</p></div></div>';
+    h += '<div class="sh has-tap"><h2>準1級で使える<span class="nw">主な' + p.MAIN.length + '校</span></h2>' + TAP + '</div><div class="grid">'
+      + p.MAIN.map(function (m, i) { return tileHtml(m, i, 'data-p1'); }).join('') + '</div>'
+      + '<button type="button" class="all" data-list="p1:all"><span>準1級で使える</span><b class="num">' + p.U.length + '</b>校すべて見る' + ico('right') + '</button></section>';
+    return h;
+  }
+  /* 12/22：LINE の「あと2問」がなくなったので、結果のすぐ下は無料相談。LINE に戻ると、4つのボタンの札が届いている */
+  function backHtml(x) {
+    var toP1 = x.p1 || (x.bx.K === 'H' && x.bx.st === 'G2c') || (x.bx.K === 'J' && x.bx.st === 'PG1a');   // 準1級がまだの人。LINE の最後の札（build_hybrid_1222b.py の HAS_P1）と同じ分け方
+    var t = toP1 ? ['準1級までの計画を<span class="nw">立てませんか？</span>', '志望校から逆算した学習計画を、<span class="nw">無料相談で一緒に立てます。</span><span class="nw">保護者の方も歓迎です。</span>']
+      : ['志望校までの計画を<span class="nw">立てませんか？</span>', '英検の使い方も、これからの学習計画も、無料相談でご相談いただけます。<span class="nw">保護者の方も歓迎です。</span>'];
+    return '<section class="back" id="cta"><h2>' + t[0] + '</h2><p>' + t[1] + '</p>'
+      + '<a class="cta-btn" href="' + CONTACT + '">無料相談を申し込む</a>'
+      + '<a class="line-btn" href="' + LINE_CHAT + '">' + ico('chat') + 'LINEのトークに戻る</a>'
+      + '<p class="back-s">コース一覧・インタビュー動画は、<span class="nw">LINEのトークから。</span><br>LINEでの個別のお返事はしていません。</p></section>';
   }
   function stickHtml() {
-    return '<div class="stick" id="stick"><a class="line-btn" href="' + LINE_CHAT + '">' + ico('chat') + 'LINEに戻る<small>あと2問でアドバイス</small></a></div>';
+    return '<div class="stick" id="stick"><a class="line-btn" href="' + LINE_CHAT + '">' + ico('chat') + 'LINEに戻る<small>無料相談・コース一覧</small></a></div>';
   }
 
   /* おすすめ動画（前のテスト版の pickVideos と同じ分け方。段階の下のスコアで選ぶ。中学生は「高校で取る級」で選ぶ） */
@@ -425,7 +487,8 @@
   function discHtml(x) {
     var d = x.disc.map(function (l) { return l.replace(/^・/, ''); });
     var rest = d.slice(1);
-    if (x.nara) rest.push(x.nara);
+    var nara = x.nara || (x.p1 && x.p1.nara);
+    if (nara) rest.push(nara);
     return '<section class="disc"><div class="disc-m">' + ico('warn') + '<span>' + esc(d[0]) + '</span></div>'
       + (rest.length ? '<details><summary>そのほかの注意（' + rest.length + '）' + ico('chev') + '</summary><ul>' + rest.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></details>' : '')
       + '</section>';
@@ -460,7 +523,7 @@
     } else {
       h += mainHtml(x) + goalHtml(x);
     }
-    return h + backHtml() + vidsHtml(x.bx) + discHtml(x) + FOOT + stickHtml() + SHEET;
+    return h + p1Html(x) + backHtml(x) + vidsHtml(x.bx) + discHtml(x) + FOOT + stickHtml() + SHEET;
   }
 
   /* ---------- 下から出る一覧（案Aの list・single） ---------- */
@@ -480,6 +543,7 @@
     var title;
     if (k === 'u') title = (f === 'toku' ? '特待のチャンスがある大学' : f === 'kok' ? '国公立の大学' : x.bx.K === 'J' ? '目指せる大学' : '英検を使える大学') + ' <b class="num">' + us.length + '</b>校';
     else if (k === 'nx') title = '次の目標で新しく候補に <b class="num">' + us.length + '</b>校';
+    else if (k === 'p1' && (f === 'toku' || f === 'kok')) title = '準1級で' + (f === 'toku' ? '特待のチャンスがある大学' : '使える国公立の大学') + ' <b class="num">' + us.length + '</b>校';
     else title = esc(sc.label.replace(/（.+）$/, '')) + 'すると <b class="num">' + us.length + '</b>校';
     var chips = CH.filter(function (c) {
       if (c[0] === 'toku' && !sc.toku) return false;
@@ -490,7 +554,7 @@
     }).join('');
     var d = CAT[f] ? CAT[f].d : f === 'toku' ? '特待の内容や条件は大学ごとに違います。募集要項でご確認ください。'
       : k === 'nx' ? x.goal + 'に届くと、新しく使える方式です（いま使える大学の、別の方式も含みます）。'
-      : (k === 'l1' || k === 'l2') ? sc.label + 'すると使える方式です。' : '';
+      : (k === 'l1' || k === 'l2' || k === 'p1') ? sc.label + 'すると使える方式です。' : '';
     var a = us.filter(function (u) { return u.c !== BIT.ref; }), b = us.filter(function (u) { return u.c === BIT.ref; });
     var body = a.map(function (u) { return uniRow(u, sc); }).join('') + (b.length ? refHead(b.length) + b.map(function (u) { return uniRow(u, sc); }).join('') : '');
     if (!us.length) body = '<p class="sp-none">あてはまる大学はありません。</p>';
@@ -499,6 +563,10 @@
   function mainParts(x, i) {
     var m = x.MAIN[i];
     return { title: m.u.n, body: '<div class="lbl">この大学で使える方式（' + m.u.ways.length + '）</div>' + waysHtml(m.u, m.lead), list: 'u:all', listLabel: x.U.length + '校の一覧を見る' };
+  }
+  function p1Parts(x, i) {
+    var p = x.p1, m = p.MAIN[i];
+    return { title: m.u.n, body: '<div class="lbl">準1級に合格すると使える方式（' + m.u.ways.length + '）</div>' + waysHtml(m.u, m.lead), list: 'p1:all', listLabel: '準1級で使える' + p.U.length + '校を見る' };
   }
   function exParts(x, k, i) {
     var sc = x.sc[k], e = (k === 'nx' ? x.ex[0] : x.ex[+k.slice(1) - 1])[i], uid = R[e[0]][0];
@@ -518,6 +586,7 @@
       CH.forEach(function (c) { out.push(listParts(x, k, c[0])); });
     });
     (x.MAIN || []).forEach(function (mm, i) { out.push(mainParts(x, i)); });
+    if (x.p1) x.p1.MAIN.forEach(function (mm, i) { out.push(p1Parts(x, i)); });
     if (x.sc.nx) x.ex[0].forEach(function (e, i) { out.push(exParts(x, 'nx', i)); });
     if (x.sc.l1) [0, 1].forEach(function (k) { (x.ex[k] || []).forEach(function (e, i) { out.push(exParts(x, 'l' + (k + 1), i)); }); });
     return out;
@@ -610,12 +679,13 @@
       show();
     }
     document.addEventListener('click', function (e) {
-      var t = e.target.closest ? e.target.closest('[data-close],[data-list],[data-f],[data-main],[data-ex]') : null;
+      var t = e.target.closest ? e.target.closest('[data-close],[data-list],[data-f],[data-main],[data-p1],[data-ex]') : null;
       if (!t) return;
       if (t.hasAttribute('data-close')) return hide();
       if (t.hasAttribute('data-list')) { var a = t.getAttribute('data-list').split(':'); return list(a[0], a[1]); }
       if (t.hasAttribute('data-f')) return list(curList, t.getAttribute('data-f'));
       if (t.hasAttribute('data-main')) return single(mainParts(x, +t.getAttribute('data-main')));
+      if (t.hasAttribute('data-p1')) return single(p1Parts(x, +t.getAttribute('data-p1')));
       if (t.hasAttribute('data-ex')) { var b = t.getAttribute('data-ex').split(':'); return single(exParts(x, b[0], +b[1])); }
     });
     initStick();
