@@ -4,10 +4,12 @@
    ・大学の一覧・校数・「次の目標」の方式は、全1,765方式から、ページの中で絞り込む
      （どの段階で使えるかの印は、作る時に LINE版と同じ判定で入れてある）。カードの短い文・次の目標の例・注意書きは LINE版の文をそのまま使う。
    ・12/22 夕（1222b）：「大学受験には、準1級が有利」のエリア（p1Html）を足し、「あと2問」の所を無料相談に変えた。データは build_kekka_1222b.py が作る。
-   ・点検：node check_kekka_1222b.js（787通りを、LINE版の判定と突き合わせる） */
+   ・12/23（1223a）：「方式」が点数に見える、という声で、「次の目標」と「準1級が有利」の所の言い方を「入試」「大学」に変えた（goalHtml・tiersHtml・p1Html・listParts・exParts）。データは同じ物。
+     「N校が新しく候補に」にすると、いまも使える大学まで「新しい」と読めるので、「N校の入試が新しく候補に」にしている（388通りのうち、全部の大学が新しいのは27通りだけ）
+   ・点検：node check_kekka_1223.js（文のほかは 1222b と同じかを、787通りで見る） */
 (function () {
   'use strict';
-  var V = '1222b';
+  var V = '1223a';
   var LINE_CHAT = 'https://line.me/R/oaMessage/@316ojdhu/';                                              // 英検アカデミーの公式LINEのトーク
   var LINE_START = 'https://line.me/R/oaMessage/@316ojdhu/?%E3%80%90%E5%A4%A7%E5%AD%A6%E8%A8%BA%E6%96%AD%E3%80%91'; // 【大学診断】を入れた状態で開く
   var CONTACT = 'https://eiken-academy.com/contact/?utm_source=line&utm_medium=daigaku_shindan&utm_campaign=line_daigaku_shindan&utm_content=kekka'; // 無料相談（結果ページから、と分かる印つき）
@@ -353,6 +355,13 @@
     if (!notes.length) return '';
     return '<details class="g-note"><summary>この目標についての補足' + ico('chev') + '</summary>' + notes.map(function (l) { return '<p>' + esc(l.replace(/^※/, '')) + '</p>'; }).join('') + '</details>';
   }
+  /* 「たとえば」に出していない大学が、ほかにもあるか（ない時は「他の大学をすべて見る」を出さない） */
+  function nxMore(x) {
+    var s = {};
+    x.ex[0].forEach(function (e) { s[R[e[0]][0]] = 1; });
+    return x.NX.some(function (u) { return !s[u.id]; });
+  }
+  var NX_ALL = '他の大学をすべて見る';
   function goalHtml(x) {
     var bx = x.bx, h = '<section class="goal">';
     if (x.goalKind === 'いまの位置') {   // 1級
@@ -370,11 +379,11 @@
       + '<div class="g-arr">' + ico('arrow') + '</div>'
       + '<div class="g-st nx"><small>次の目標</small><b>' + esc(g[0]) + '</b>' + (g[1] ? '<span class="num">' + esc(g[1]) + '</span>' : '') + '</div></div>';
     if (x.NX.length) {
-      var n = nWays(x.NX);
-      h += '<div class="g-gain"><b class="num">＋' + n + '</b><em>方式</em><span>（' + x.NX.length + '校）が新しく候補に</span></div>'
-        + '<p class="g-sub">いま使える大学の、別の方式も含みます</p>'
+      var had = x.NX.filter(function (u) { return x.byId[u.id]; }).length;   // いまも使える大学（別の入試が増える）
+      h += '<div class="g-gain"><b class="num">' + x.NX.length + '</b><em>校</em><span>の入試が新しく候補に</span></div>'
+        + (had ? '<p class="g-sub">' + (had === x.NX.length ? 'いま使える大学の、別の入試です' : 'いま使える大学の、別の入試も含みます') + '</p>' : '')
         + '<div class="g-eh">たとえば' + TAP + '</div>' + exButtons('nx', x.ex[0])
-        + '<button type="button" class="tolist" data-list="nx:all">＋' + n + '方式をすべて見る' + ico('right') + '</button>';
+        + (nxMore(x) ? '<button type="button" class="tolist" data-list="nx:all">' + NX_ALL + ico('right') + '</button>' : '');
     } else {
       var none = x.next.filter(function (l) { return /^この条件で新しく増える/.test(l); })[0];
       if (none) h += '<p class="g-none">' + esc(none) + '</p>';
@@ -386,7 +395,7 @@
     x.tiers.forEach(function (t, k) {
       var us = x.L[k];
       h += '<section class="goal tier"><div class="g-h">' + ico('target') + esc(t.label) + 'すると</div>'
-        + '<div class="g-gain"><b class="num">' + us.length + '</b><em>校</em><span>・' + nWays(us) + '方式で使える</span></div>';
+        + '<div class="g-gain"><b class="num">' + us.length + '</b><em>校</em><span>で使える</span></div>';
       if (x.ex[k] && x.ex[k].length) h += '<div class="g-eh">たとえば' + TAP + '</div>' + exButtons('l' + (k + 1), x.ex[k]);
       if (us.length) h += '<button type="button" class="tolist" data-list="l' + (k + 1) + ':all">' + us.length + '校をすべて見る' + ico('right') + '</button>';
       h += notesHtml(t.notes) + '</section>';
@@ -415,14 +424,14 @@
     if (!p) return '';
     var h = '<section class="p1" id="p1"><div class="p1-top"><span class="p1-tag">' + ico('target') + 'その先の目標</span>'
       + '<h2>大学受験には、<span class="nw"><b>準1級</b>が有利です</span></h2></div><div class="p1-in">';
-    h += '<div class="mr"><h3 class="mr-h"><i class="num">1</i><span>' + (p.toN > p.fromN ? 'もらえる点も、<span class="nw">使える方式も増える</span>' : '同じ方式でも、<span class="nw">もらえる点が上がる</span>') + '</span></h3>'
-      + '<div class="ut"><div class="ut-h"><span>同じ方式でもらえる点の例</span><span>2級</span><span></span><span>準1級</span></div>'
+    h += '<div class="mr"><h3 class="mr-h"><i class="num">1</i><span>' + (p.toN > p.fromN ? 'もらえる点も、<span class="nw">使える入試も増える</span>' : '同じ入試でも、<span class="nw">もらえる点が上がる</span>') + '</span></h3>'
+      + '<div class="ut"><div class="ut-h"><span>同じ入試でもらえる点の例</span><span>2級</span><span></span><span>準1級</span></div>'
       + p.up.map(function (e) {
         return '<div class="ut-r"><div class="ut-n"><b>' + esc(UN[R[e[0]][0]]) + '</b><span>' + esc([e[1], e[2]].filter(Boolean).join('｜')) + '</span><em>' + pill(e[5]) + (e[6] ? esc(e[6]) : '') + '</em></div>'
           + '<div class="ut-a num">' + val(e[3]) + '</div><div class="ut-y">' + ico('arrow') + '</div><div class="ut-b num">' + val(e[4]) + '</div></div>';
       }).join('') + '</div>'
-      + (p.toN > p.fromN ? '<p class="mr-c"><span>この条件で使える方式</span><span class="nw">' + p.from + ' <span class="num">' + p.fromN + '</span> → <b>準1級 <span class="num">' + p.toN + '</span></b></span></p>' : '')
-      + '<p class="mr-n">2級（CSE 1980）と準1級（CSE 2304）の合格者で比べた例です。' + (p.upOut ? '選んだ条件の外の大学も入れています。' : '') + '英語の試験も受ける方式や、評定などの条件がある方式もあります。</p></div>';
+      + (p.toN > p.fromN ? '<p class="mr-c"><span>この条件で使える入試の数</span><span class="nw">' + p.from + ' <span class="num">' + p.fromN + '</span> → <b>準1級 <span class="num">' + p.toN + '</span></b></span></p>' : '')
+      + '<p class="mr-n">2級（CSE 1980）と準1級（CSE 2304）の合格者で比べた例です。' + (p.upOut ? '選んだ条件の外の大学も入れています。' : '') + '英語の試験も受ける入試や、評定などの条件がある入試もあります。</p></div>';
     h += '<div class="mr"><h3 class="mr-h"><i class="num">2</i><span>高いCSEスコアも、<span class="nw">準1級の方が効率的</span></span></h3>'
       + '<p class="mr-l"><b class="num">CSE 2304</b>（準1級の合格ライン）を取るには</p>'
       + cseRow('c2', '2級', CSE.g2, 'が必要') + cseRow('c1', '準1級', CSE.p1, 'で届く')
@@ -542,7 +551,7 @@
     var us = pool.filter(FIL[f]);
     var title;
     if (k === 'u') title = (f === 'toku' ? '特待のチャンスがある大学' : f === 'kok' ? '国公立の大学' : x.bx.K === 'J' ? '目指せる大学' : '英検を使える大学') + ' <b class="num">' + us.length + '</b>校';
-    else if (k === 'nx') title = '次の目標で新しく候補に <b class="num">' + us.length + '</b>校';
+    else if (k === 'nx') title = '使える入試が増える大学 <b class="num">' + us.length + '</b>校';
     else if (k === 'p1' && (f === 'toku' || f === 'kok')) title = '準1級で' + (f === 'toku' ? '特待のチャンスがある大学' : '使える国公立の大学') + ' <b class="num">' + us.length + '</b>校';
     else title = esc(sc.label.replace(/（.+）$/, '')) + 'すると <b class="num">' + us.length + '</b>校';
     var chips = CH.filter(function (c) {
@@ -553,7 +562,7 @@
       return '<button type="button" class="fc" data-f="' + c[0] + '" aria-pressed="' + (c[0] === f) + '">' + (c[2] ? ico(CAT[c[2]] ? CAT[c[2]].i : c[2]) : '') + c[1] + '<i class="num">' + pool.filter(FIL[c[0]]).length + '</i></button>';
     }).join('');
     var d = CAT[f] ? CAT[f].d : f === 'toku' ? '特待の内容や条件は大学ごとに違います。募集要項でご確認ください。'
-      : k === 'nx' ? x.goal + 'に届くと、新しく使える方式です（いま使える大学の、別の方式も含みます）。'
+      : k === 'nx' ? x.goal + 'に届くと、新しく使える入試がある大学です。「○方式」は、その入試の数です。'
       : (k === 'l1' || k === 'l2' || k === 'p1') ? sc.label + 'すると使える方式です。' : '';
     var a = us.filter(function (u) { return u.c !== BIT.ref; }), b = us.filter(function (u) { return u.c === BIT.ref; });
     var body = a.map(function (u) { return uniRow(u, sc); }).join('') + (b.length ? refHead(b.length) + b.map(function (u) { return uniRow(u, sc); }).join('') : '');
@@ -571,9 +580,9 @@
   function exParts(x, k, i) {
     var sc = x.sc[k], e = (k === 'nx' ? x.ex[0] : x.ex[+k.slice(1) - 1])[i], uid = R[e[0]][0];
     var u = sc.unis.filter(function (z) { return z.id === uid; })[0];
-    var lab = k === 'nx' ? esc(x.goal) + 'に届くと、新しく使える方式（' + u.ways.length + '）' : esc(sc.label) + 'すると使える方式（' + u.ways.length + '）';
-    return { title: u.n, body: '<div class="lbl">' + lab + '</div>' + waysHtml(u, sc.lead[uid]), list: k + ':all',
-      listLabel: k === 'nx' ? '＋' + nWays(sc.unis) + '方式をすべて見る' : sc.unis.length + '校の一覧を見る' };
+    var lab = k === 'nx' ? esc(x.goal) + 'に届くと、新しく使える入試（' + u.ways.length + '）' : esc(sc.label) + 'すると使える方式（' + u.ways.length + '）';
+    return { title: u.n, body: '<div class="lbl">' + lab + '</div>' + waysHtml(u, sc.lead[uid]), list: k === 'nx' && !nxMore(x) ? '' : k + ':all',
+      listLabel: k === 'nx' ? NX_ALL : sc.unis.length + '校の一覧を見る' };
   }
 
   /* ---------- 点検用（node で読み込んだとき） ---------- */
